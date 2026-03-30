@@ -608,10 +608,19 @@ def not_found(e):
 
 # ─── Entry Point ─────────────────────────────────────────────────────────────
 
+# Always initialise DB at import time so it works on Streamlit Cloud,
+# Render, Railway, and any other host that imports app.py directly.
+init_db()
+
 if __name__ == "__main__":
-    if not os.path.exists(DB_PATH):
-        init_db()
-    else:
-        # Re-run init to seed any new data (idempotent)
-        init_db()
-    app.run(debug=True, port=5000)
+    # use_reloader=False  -> avoids the SIGTERM/signal error on hosted platforms
+    # threaded=True       -> handles concurrent requests safely
+    # host="0.0.0.0"      -> required by most cloud hosts (not just localhost)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False,          # set to True only for local dev
+        use_reloader=False,   # disables the reloader that caused the SIGTERM crash
+        threaded=True,
+    )
